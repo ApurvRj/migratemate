@@ -134,8 +134,17 @@ def health(request: Request) -> dict[str, Any]:
 @app.get("/info")
 def project_info(request: Request) -> dict[str, Any]:
     """Return project overview, architecture, workflow nodes, and Mermaid diagrams."""
-    store, _ = _ensure_rag_dependencies(request.app)
-    info = get_project_info(docs_count=store.count())
+    docs_count: int | None = None
+    store: VectorStore | None = getattr(request.app.state, "vector_store", None)
+    if store is not None:
+        try:
+            docs_count = store.count()
+        except Exception:
+            docs_count = None
+    if docs_count is None and DEFAULT_DOCS_DIR.exists():
+        docs_count = len(load_harness_chunks(DEFAULT_DOCS_DIR))
+
+    info = get_project_info(docs_count=docs_count)
     db_error = getattr(request.app.state, "db_error", None)
     if db_error:
         info["db_warning"] = db_error

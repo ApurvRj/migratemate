@@ -41,7 +41,7 @@ flowchart LR
     CLI --> B
 
     DOCS -->|scripts/ingest.py| DB
-    R <-->|Cosine search <=>| DB
+    R <-->|"Cosine similarity search"| DB
     R <-->|Embed queries| LLM
     G <-->|Synthesize YAML| LLM
     RP <-->|Fix errors| LLM
@@ -135,7 +135,7 @@ flowchart LR
     POOL --> REPORT["batch_report.json<br/>aggregate counts & latency"]
     POOL --> QUEUE["review_queue.json<br/>needs_review + failed<br/>sorted by lowest confidence"]
     YAMLS --> TPL["Template Extractor<br/>app/templates.py<br/>group by (stage_type, step_type)"]
-    TPL --> TPL_OUT["templates/tpl_*.yaml<br/>type: Step, varying fields -> &lt;+input&gt;"]
+    TPL --> TPL_OUT["templates/tpl_*.yaml<br/>type: Step, varying fields parameterized"]
     TPL --> REWRITE["rewritten/*.yaml<br/>pipelines using templateRef"]
 ```
 

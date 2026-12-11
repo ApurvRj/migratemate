@@ -79,7 +79,6 @@ def render_web_ui_html() -> str:
       <button class="active" onclick="showTab('convert', this)">Converter</button>
       <button onclick="showTab('mappings', this)">Stage Mappings</button>
       <button onclick="showTab('info', this)">Architecture &amp; Flow</button>
-      <a href="/docs" style="color:#9aa7c7;font-size:13px;align-self:center;margin-left:8px;">API Docs</a>
     </nav>
   </header>
 
@@ -176,44 +175,117 @@ def render_web_ui_html() -> str:
     let mappingsLoaded = false;
     async function loadMappings() {
       if (mappingsLoaded) return;
-      const res = await fetch('/mappings');
-      const data = await res.json();
-      const rows = Object.values(data.stages).map(s => `
-        <tr>
-          <td><code>${s.spinnaker_type}</code></td>
-          <td>${s.harness_stage_type}</td>
-          <td><code>${s.harness_step_type}</code></td>
-          <td>${s.base_confidence}</td>
-        </tr>
-      `).join('');
-      document.getElementById('mappingsTable').innerHTML = `
-        <table>
-          <thead><tr><th>Spinnaker Stage</th><th>Harness Stage</th><th>Harness Step</th><th>Base Confidence</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>`;
-      mappingsLoaded = true;
+      const target = document.getElementById('mappingsTable');
+      try {
+        const res = await fetch('/mappings');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rows = Object.values(data.stages).map(s => `
+          <tr>
+            <td><code>${s.spinnaker_type}</code></td>
+            <td>${s.harness_stage_type}</td>
+            <td><code>${s.harness_step_type}</code></td>
+            <td>${s.base_confidence}</td>
+          </tr>
+        `).join('');
+        target.innerHTML = `
+          <table>
+            <thead><tr><th>Spinnaker Stage</th><th>Harness Stage</th><th>Harness Step</th><th>Base Confidence</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+        mappingsLoaded = true;
+      } catch (err) {
+        target.textContent = 'Failed to load stage mappings: ' + err;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
     }
 
     let infoLoaded = false;
     async function loadInfo() {
       if (infoLoaded) return;
-      const res = await fetch('/info');
-      const data = await res.json();
-      document.getElementById('infoMeta').innerHTML = `
-        <p>${data.tagline}</p>
-        <p style="color:var(--muted);font-size:13px;">Indexed doc chunks: <b>${data.capabilities.indexed_doc_chunks}</b> · Supported stages: <b>${data.capabilities.supported_stage_types.length}</b></p>
-      `;
+      const metaEl = document.getElementById('infoMeta');
       const container = document.getElementById('diagramsContainer');
-      container.innerHTML = data.diagrams.mermaid.map((d, i) => `
-        <div class="card" style="margin-bottom:16px;">
-          <h4>Diagram ${i + 1}</h4>
-          <div class="diagram-wrap"><pre class="mermaid">${d.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre></div>
-        </div>
-      `).join('');
-      if (window.__mermaid) {
-        await window.__mermaid.run({ querySelector: '#diagramsContainer .mermaid' });
+      try {
+        const res = await fetch('/info');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        const stackRows = Object.entries(data.tech_stack || {}).map(([k, v]) => `
+          <tr><td style="text-transform:capitalize;">${escapeHtml(k.replace(/_/g, ' '))}</td><td>${escapeHtml(v)}</td></tr>
+        `).join('');
+
+        const nodeRows = (data.workflow_nodes || []).map(n => `
+          <tr><td>${n.step}</td><td><code>${escapeHtml(n.node)}</code></td><td>${escapeHtml(n.role)}</td></tr>
+        `).join('');
+
+        metaEl.innerHTML = `
+          <p>${escapeHtml(data.tagline)}</p>
+          <div class="metrics">
+            <span class="pill">Stage mappings: ${data.capabilities.supported_stage_types.length}</span>
+            <span class="pill">Trigger mappings: ${data.capabilities.supported_trigger_types.length}</span>
+            <span class="pill">Indexed doc chunks: ${data.capabilities.indexed_doc_chunks ?? 0}</span>
+            <span class="pill">Diagrams: ${data.diagrams.count}</span>
+          </div>
+          <h4>Tech Stack</h4>
+          <table style="margin-bottom:16px;">
+            <thead><tr><th>Layer</th><th>Choice</th></tr></thead>
+            <tbody>${stackRows}</tbody>
+          </table>
+          <h4>LangGraph Workflow Nodes</h4>
+          <table>
+            <thead><tr><th>Step</th><th>Node</th><th>Responsibility</th></tr></thead>
+            <tbody>${nodeRows}</tbody>
+          </table>
+        `;
+
+        const titles = [
+          '1. High-Level System Architecture',
+          '2. LangGraph Conversion & Repair Flowchart',
+          '3. Request Sequence Diagram (RAG + Repair Loop)',
+          '4. Batch Conversion & Template Extraction Flow',
+        ];
+
+        const diagrams = (data.diagrams && data.diagrams.mermaid) || [];
+        container.innerHTML = diagrams.map((d, i) => `
+          <div class="card" style="margin-bottom:16px;">
+            <h4>${escapeHtml(titles[i] || ('Diagram ' + (i + 1)))}</h4>
+            <div class="diagram-wrap" id="diagram-slot-${i}"><pre class="mermaid">${escapeHtml(d)}</pre></div>
+          </div>
+        `).join('');
+
+        let mermaidApi = window.__mermaid;
+        if (!mermaidApi) {
+          try {
+            const mod = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+            mod.default.initialize({ startOnLoad: false, theme: 'default' });
+            mermaidApi = mod.default;
+            window.__mermaid = mermaidApi;
+          } catch {
+            mermaidApi = null;
+          }
+        }
+
+        if (mermaidApi) {
+          for (let i = 0; i < diagrams.length; i++) {
+            const slot = document.getElementById('diagram-slot-' + i);
+            try {
+              const rendered = await mermaidApi.render('mm-svg-' + i, diagrams[i]);
+              slot.innerHTML = rendered.svg;
+            } catch {
+              slot.innerHTML = `<pre style="color:#111;background:#f8fafc;">${escapeHtml(diagrams[i])}</pre>`;
+            }
+          }
+        }
+        infoLoaded = true;
+      } catch (err) {
+        metaEl.textContent = 'Failed to load architecture info: ' + err;
       }
-      infoLoaded = true;
     }
   </script>
 </body>

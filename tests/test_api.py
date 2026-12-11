@@ -29,6 +29,7 @@ def test_health_and_mappings_endpoints() -> None:
     home_resp = client.get("/")
     assert home_resp.status_code == 200
     assert "MigrateMate" in home_resp.text
+    assert 'href="/docs"' not in home_resp.text
 
     health_resp = client.get("/health")
     assert health_resp.status_code == 200
