@@ -9,22 +9,23 @@ dependencies = [
     "google-genai>=1.0",
     "jsonschema>=4.20",
     "langgraph>=0.2",
+    "pgvector>=0.3",
+    "psycopg[binary]>=3.1",
     "pydantic>=2.0",
     "pyyaml>=6.0",
     "uvicorn>=0.30",
 ]
 
 [project.optional-dependencies]
-supabase = [
-    "psycopg[binary]>=3.1",
-    "pgvector>=0.3",
-]
 ui = [
     "streamlit>=1.40",
 ]
 dev = [
     "pytest>=8.0",
 ]
+
+[tool.vercel]
+entrypoint = "app.api:app"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

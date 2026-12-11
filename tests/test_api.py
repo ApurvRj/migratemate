@@ -30,10 +30,6 @@ def test_health_and_mappings_endpoints() -> None:
     assert home_resp.status_code == 200
     assert "MigrateMate" in home_resp.text
 
-    from api.index import app as vercel_app
-
-    assert vercel_app is app
-
     health_resp = client.get("/health")
     assert health_resp.status_code == 200
     health_data = health_resp.json()
