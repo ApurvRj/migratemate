@@ -77,9 +77,14 @@ if mode == "Single Pipeline":
         elif selected != "(Paste custom JSON)":
             default_json = (SPINNAKER_DIR / selected).read_text(encoding="utf-8")
         else:
-            default_json = "{\n  \"name\": \"sample\",\n  \"application\": \"app\",\n  \"stages\": []\n}"
+            default_json = ""
 
-        raw_json = st.text_area("Spinnaker Pipeline JSON", value=default_json, height=420)
+        raw_json = st.text_area(
+            "Spinnaker Pipeline JSON",
+            value=default_json,
+            placeholder="Paste your Spinnaker pipeline JSON here or upload a .json file...",
+            height=420,
+        )
         convert_btn = st.button("Convert to Harness YAML", type="primary", width="stretch")
 
     with col_out:
