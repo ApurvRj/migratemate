@@ -2,7 +2,6 @@ fastapi>=0.115
 google-genai>=1.0
 jsonschema>=4.20
 langgraph>=0.2
-numpy>=1.26
 pgvector>=0.3
 psycopg[binary]>=3.1
 pydantic>=2.0

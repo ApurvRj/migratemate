@@ -1,8 +1,8 @@
-"""FastAPI service exposing MigrateMate single, batch, and mapping endpoints."""
+"""FastAPI service exposing MigrateMate single, batch, info, and mapping endpoints."""
 
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
+import os
 from pathlib import Path
 from typing import Any
 
@@ -14,9 +14,9 @@ from app.batch import convert_batch
 from app.graph import run_migration
 from app.info import get_project_info, load_flow_markdown
 from app.mappings import STAGE_MAPPINGS, TRIGGER_MAPPINGS
-from app.web import render_web_ui_html
 from app.rag import (
     EmbeddingProvider,
+    LocalVectorStore,
     VectorStore,
     create_vector_store,
     get_embedding_provider,
@@ -25,6 +25,7 @@ from app.rag import (
 )
 from app.schemas import BatchConversionSummary, ConversionReport, TemplateExtractionReport
 from app.templates import extract_common_templates
+from app.web import render_web_ui_html
 
 DEFAULT_DOCS_DIR = Path(__file__).resolve().parent.parent / "data" / "harness_docs"
 
@@ -55,6 +56,12 @@ class BatchConvertResponse(BaseModel):
     template_report: TemplateExtractionReport | None = None
 
 
+def _local_fallback_store() -> LocalVectorStore:
+    if os.getenv("VERCEL") == "1":
+        return LocalVectorStore(db_path="/tmp/.migratemate_docs.db")
+    return LocalVectorStore()
+
+
 def _ensure_rag_dependencies(app: FastAPI) -> tuple[VectorStore, EmbeddingProvider]:
     store: VectorStore | None = getattr(app.state, "vector_store", None)
     embedder: EmbeddingProvider | None = getattr(app.state, "embedder", None)
@@ -62,27 +69,44 @@ def _ensure_rag_dependencies(app: FastAPI) -> tuple[VectorStore, EmbeddingProvid
     if embedder is None:
         embedder = get_embedding_provider()
         app.state.embedder = embedder
+
     if store is None:
-        store = create_vector_store()
+        try:
+            store = create_vector_store()
+            app.state.db_error = None
+        except Exception as exc:
+            app.state.db_error = str(exc)
+            store = _local_fallback_store()
         app.state.vector_store = store
 
-    if store.count() == 0 and DEFAULT_DOCS_DIR.exists():
-        ingest_chunks(load_harness_chunks(DEFAULT_DOCS_DIR), store=store, embedder=embedder)
+    try:
+        if store.count() == 0 and DEFAULT_DOCS_DIR.exists():
+            ingest_chunks(load_harness_chunks(DEFAULT_DOCS_DIR), store=store, embedder=embedder)
+    except Exception as exc:
+        app.state.db_error = str(exc)
+        if not isinstance(store, LocalVectorStore):
+            fallback = _local_fallback_store()
+            if fallback.count() == 0 and DEFAULT_DOCS_DIR.exists():
+                from app.rag.embeddings import HashEmbeddingProvider
+
+                hash_embedder = HashEmbeddingProvider()
+                ingest_chunks(
+                    load_harness_chunks(DEFAULT_DOCS_DIR),
+                    store=fallback,
+                    embedder=hash_embedder,
+                )
+                embedder = hash_embedder
+                app.state.embedder = embedder
+            store = fallback
+            app.state.vector_store = store
 
     return store, embedder
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    _ensure_rag_dependencies(app)
-    yield
 
 
 app = FastAPI(
     title="MigrateMate API",
     description="Convert Spinnaker pipeline JSON to validated Harness CD YAML.",
     version="0.1.0",
-    lifespan=lifespan,
 )
 
 
@@ -96,11 +120,14 @@ def home() -> HTMLResponse:
 def health(request: Request) -> dict[str, Any]:
     """Health check and vector store readiness endpoint."""
     store, _ = _ensure_rag_dependencies(request.app)
+    db_error = getattr(request.app.state, "db_error", None)
     return {
         "status": "ok",
+        "vector_store": type(store).__name__,
         "docs_count": store.count(),
         "stage_mappings_count": len(STAGE_MAPPINGS),
         "trigger_mappings_count": len(TRIGGER_MAPPINGS),
+        "db_warning": db_error,
     }
 
 
@@ -108,7 +135,11 @@ def health(request: Request) -> dict[str, Any]:
 def project_info(request: Request) -> dict[str, Any]:
     """Return project overview, architecture, workflow nodes, and Mermaid diagrams."""
     store, _ = _ensure_rag_dependencies(request.app)
-    return get_project_info(docs_count=store.count())
+    info = get_project_info(docs_count=store.count())
+    db_error = getattr(request.app.state, "db_error", None)
+    if db_error:
+        info["db_warning"] = db_error
+    return info
 
 
 @app.get("/info/flow", response_class=PlainTextResponse)

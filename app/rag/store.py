@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import sqlite3
@@ -10,8 +11,6 @@ import threading
 from pathlib import Path
 from typing import Protocol
 from urllib.parse import quote
-
-import numpy as np
 
 from app.rag.embeddings import EmbeddingProvider
 from app.schemas import DocumentChunk, RetrievedDoc
@@ -110,21 +109,20 @@ class LocalVectorStore:
         if not rows or top_k <= 0:
             return []
 
-        q = np.asarray(query_embedding, dtype=np.float32)
-        q_norm = float(np.linalg.norm(q))
+        q_norm = math.sqrt(sum(x * x for x in query_embedding))
         if q_norm == 0.0:
             return []
-        q = q / q_norm
+        q = [x / q_norm for x in query_embedding]
 
         scored: list[tuple[float, sqlite3.Row]] = []
         for row in rows:
-            vec = np.asarray(json.loads(row["embedding_json"]), dtype=np.float32)
-            if vec.shape != q.shape:
+            vec = json.loads(row["embedding_json"])
+            if len(vec) != len(q):
                 continue
-            v_norm = float(np.linalg.norm(vec))
+            v_norm = math.sqrt(sum(x * x for x in vec))
             if v_norm == 0.0:
                 continue
-            score = float(np.dot(q, vec / v_norm))
+            score = sum(a * b for a, b in zip(q, vec)) / v_norm
             scored.append((score, row))
 
         scored.sort(key=lambda item: item[0], reverse=True)
@@ -176,6 +174,12 @@ def normalize_postgres_dsn(dsn: str) -> str:
     ):
         sep = "&" if "?" in normalized else "?"
         normalized = f"{normalized}{sep}sslmode=require"
+    if (
+        (normalized.startswith("postgres://") or normalized.startswith("postgresql://"))
+        and "connect_timeout=" not in normalized
+    ):
+        sep = "&" if "?" in normalized else "?"
+        normalized = f"{normalized}{sep}connect_timeout=5"
     return normalized
 
 

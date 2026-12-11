@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 import re
 from typing import Any, Protocol
-
-import numpy as np
 
 _WORD_RE = re.compile(r"[A-Za-z0-9_]+")
 _CAMEL_SPLIT_RE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
@@ -23,6 +22,13 @@ class EmbeddingProvider(Protocol):
 
     def embed_texts(self, texts: list[str]) -> list[list[float]]:
         """Embed a batch of texts into unit-length float vectors."""
+
+
+def _normalize_vector(values: list[float]) -> list[float]:
+    norm = math.sqrt(sum(v * v for v in values))
+    if norm > 0.0:
+        return [v / norm for v in values]
+    return values
 
 
 def _tokenize(text: str) -> list[str]:
@@ -51,17 +57,13 @@ class HashEmbeddingProvider:
     def embed_texts(self, texts: list[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
         for text in texts:
-            vec = np.zeros(self.dim, dtype=np.float32)
+            vec = [0.0] * self.dim
             for token in _tokenize(text):
                 digest = hashlib.blake2b(token.encode("utf-8"), digest_size=8).digest()
                 idx = int.from_bytes(digest[:4], "little") % self.dim
                 sign = 1.0 if (digest[4] & 1) == 0 else -1.0
                 vec[idx] += sign
-
-            norm = float(np.linalg.norm(vec))
-            if norm > 0.0:
-                vec /= norm
-            vectors.append(vec.tolist())
+            vectors.append(_normalize_vector(vec))
         return vectors
 
 
@@ -97,14 +99,10 @@ class GeminiEmbeddingProvider:
             config=self._types.EmbedContentConfig(output_dimensionality=self.dim),
         )
         embeddings = getattr(response, "embeddings", None) or []
-        vectors: list[list[float]] = []
-        for item in embeddings:
-            arr = np.asarray(item.values, dtype=np.float32)
-            norm = float(np.linalg.norm(arr))
-            if norm > 0.0:
-                arr = arr / norm
-            vectors.append(arr.tolist())
-        return vectors
+        return [
+            _normalize_vector([float(x) for x in item.values])
+            for item in embeddings
+        ]
 
 
 def _resolve_gemini_api_key(api_key: str | None) -> str:

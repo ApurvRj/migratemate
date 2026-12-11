@@ -95,3 +95,30 @@ def test_convert_batch_with_templates_endpoint() -> None:
     assert data["summary"]["total"] == 3
     assert data["summary"]["schema_valid_count"] == 3
     assert data["template_report"]["templates_extracted"] >= 1
+
+
+def test_api_falls_back_gracefully_when_pgvector_unreachable(monkeypatch, tmp_path) -> None:
+    app.state.vector_store = None
+    app.state.embedder = None
+    app.state.db_error = None
+    monkeypatch.setenv("VERCEL", "1")
+
+    def _fail_create():
+        raise RuntimeError("simulated unreachable IPv6 db")
+
+    monkeypatch.setattr("app.api.create_vector_store", _fail_create)
+    # Redirect /tmp fallback inside test via LocalVectorStore in tmp_path
+    from app.rag.store import LocalVectorStore
+
+    monkeypatch.setattr(
+        "app.api._local_fallback_store",
+        lambda: LocalVectorStore(tmp_path / "fallback.db"),
+    )
+
+    client = TestClient(app)
+    assert client.get("/").status_code == 200
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json()["vector_store"] == "LocalVectorStore"
+    assert "simulated unreachable" in health.json()["db_warning"]
+

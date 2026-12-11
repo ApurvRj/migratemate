@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+import math
 import os
 from types import SimpleNamespace
 
-import numpy as np
 import pytest
 
 from app.config import load_env
@@ -85,7 +85,8 @@ def test_gemini_embedding_provider_normalizes_vectors() -> None:
     vectors = embedder.embed_texts(["Harness K8sRollingDeploy", "HarnessApproval step"])
     assert len(vectors) == 2
     assert len(vectors[0]) == 384
-    assert pytest.approx(np.linalg.norm(vectors[0]), rel=1e-5) == 1.0
+    norm = math.sqrt(sum(v * v for v in vectors[0]))
+    assert pytest.approx(norm, rel=1e-5) == 1.0
     assert fake_client.models.embed_calls[0]["model"] == "gemini-embedding-001"
 
 
@@ -112,7 +113,7 @@ def test_provider_selection_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_supabase_dsn_normalization() -> None:
     pooler = "postgresql+psycopg://postgres.proj:pw@aws-0-us-east-1.pooler.supabase.com:6543/postgres"
     assert normalize_postgres_dsn(pooler) == (
-        "postgresql://postgres.proj:pw@aws-0-us-east-1.pooler.supabase.com:6543/postgres?sslmode=require"
+        "postgresql://postgres.proj:pw@aws-0-us-east-1.pooler.supabase.com:6543/postgres?sslmode=require&connect_timeout=5"
     )
 
     direct = "postgresql://postgres:pw@db.proj.supabase.co:5432/postgres?connect_timeout=10"
@@ -121,11 +122,11 @@ def test_supabase_dsn_normalization() -> None:
     )
 
     already_ssl = "postgresql://postgres:pw@db.proj.supabase.co:5432/postgres?sslmode=verify-full"
-    assert normalize_postgres_dsn(already_ssl) == already_ssl
+    assert normalize_postgres_dsn(already_ssl) == f"{already_ssl}&connect_timeout=5"
 
     unencoded_at = "postgresql://postgres:my@pass#1@db.proj.supabase.co:5432/postgres"
     assert normalize_postgres_dsn(unencoded_at) == (
-        "postgresql://postgres:my%40pass%231@db.proj.supabase.co:5432/postgres?sslmode=require"
+        "postgresql://postgres:my%40pass%231@db.proj.supabase.co:5432/postgres?sslmode=require&connect_timeout=5"
     )
 
     local_store = LocalVectorStore(":memory:")
