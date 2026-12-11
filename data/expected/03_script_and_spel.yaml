@@ -1,0 +1,30 @@
+pipeline:
+  name: Nightly Smoke Test and Cleanup
+  identifier: Nightly_Smoke_Test_and_Cleanup
+  projectIdentifier: platform_jobs
+  orgIdentifier: default
+  stages:
+    - stage:
+        name: Run Smoke Suite
+        identifier: Run_Smoke_Suite
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Run Smoke Suite
+                  identifier: Run_Smoke_Suite_step
+                  type: Run
+                  spec: {}
+    - stage:
+        name: Cleanup Stale Previews
+        identifier: Cleanup_Stale_Previews
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Cleanup Stale Previews
+                  identifier: Cleanup_Stale_Previews_step
+                  type: ShellScript
+                  spec: {}

@@ -1,0 +1,80 @@
+{
+  "id": "pipe-canary-prod-002",
+  "name": "Prod Canary Deploy with Approval",
+  "application": "checkout-service",
+  "limitConcurrent": true,
+  "parameterConfig": [
+    {
+      "name": "releaseVersion",
+      "default": "1.0.0",
+      "required": true
+    }
+  ],
+  "triggers": [
+    {
+      "type": "docker",
+      "enabled": true,
+      "registry": "ghcr.io",
+      "repository": "acme/checkout-service",
+      "tag": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+    }
+  ],
+  "stages": [
+    {
+      "refId": "1",
+      "name": "Deploy Baseline",
+      "type": "deployManifest",
+      "requisiteStageRefIds": [],
+      "account": "k8s-prod",
+      "cloudProvider": "kubernetes",
+      "namespaceOverride": "prod"
+    },
+    {
+      "refId": "2",
+      "name": "Deploy Canary",
+      "type": "deployManifest",
+      "requisiteStageRefIds": [],
+      "account": "k8s-prod",
+      "cloudProvider": "kubernetes",
+      "namespaceOverride": "prod-canary"
+    },
+    {
+      "refId": "3",
+      "name": "Kayenta Canary Analysis",
+      "type": "kayentaCanary",
+      "requisiteStageRefIds": ["1", "2"],
+      "canaryConfig": {
+        "canaryConfigId": "checkout-slo-canary",
+        "lifetimeDuration": "PT15M",
+        "metricsAccountName": "prometheus-prod",
+        "scoreThresholds": {
+          "marginal": 75,
+          "pass": 90
+        }
+      }
+    },
+    {
+      "refId": "4",
+      "name": "Approve Production Rollout",
+      "type": "manualJudgment",
+      "requisiteStageRefIds": ["3"],
+      "instructions": "Verify canary metrics before promoting ${ parameters.releaseVersion }.",
+      "judgmentInputs": [
+        {"value": "Promote"},
+        {"value": "Rollback"}
+      ]
+    },
+    {
+      "refId": "5",
+      "name": "Notify Slack",
+      "type": "webhook",
+      "requisiteStageRefIds": ["4"],
+      "url": "https://hooks.example.com/deploy",
+      "method": "POST",
+      "payload": {
+        "version": "${ parameters.releaseVersion }",
+        "judgment": "${ #stage('Approve Production Rollout')['context']['judgmentInput'] }"
+      }
+    }
+  ]
+}

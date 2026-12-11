@@ -1,0 +1,61 @@
+pipeline:
+  name: End to End Staging Release
+  identifier: End_to_End_Staging_Release
+  projectIdentifier: billing_worker
+  orgIdentifier: default
+  variables:
+    - name: buildNumber
+      type: String
+      default: "100"
+      required: true
+  stages:
+    - stage:
+        name: Run Smoke Job
+        identifier: Run_Smoke_Job
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Run Smoke Job
+                  identifier: Run_Smoke_Job_step
+                  type: Run
+                  spec: {}
+    - stage:
+        name: Deploy Worker
+        identifier: Deploy_Worker
+        type: Deployment
+        spec:
+          deploymentType: Kubernetes
+          execution:
+            steps:
+              - step:
+                  name: Deploy Worker
+                  identifier: Deploy_Worker_step
+                  type: K8sRollingDeploy
+                  spec: {}
+    - stage:
+        name: Wait Propagation
+        identifier: Wait_Propagation
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Wait Propagation
+                  identifier: Wait_Propagation_step
+                  type: Wait
+                  spec:
+                    duration: 45s
+    - stage:
+        name: Post Release Webhook
+        identifier: Post_Release_Webhook
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Post Release Webhook
+                  identifier: Post_Release_Webhook_step
+                  type: Http
+                  spec: {}

@@ -1,0 +1,36 @@
+pipeline:
+  name: Blue Green Deploy with Approval
+  identifier: Blue_Green_Deploy_with_Approval
+  projectIdentifier: catalog_api
+  orgIdentifier: default
+  variables:
+    - name: releaseTag
+      type: String
+      default: v2.1.0
+      required: true
+  stages:
+    - stage:
+        name: Approve Blue Green
+        identifier: Approve_Blue_Green
+        type: Approval
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Approve Blue Green
+                  identifier: Approve_Blue_Green_step
+                  type: HarnessApproval
+                  spec: {}
+    - stage:
+        name: Deploy Blue Green
+        identifier: Deploy_Blue_Green
+        type: Deployment
+        spec:
+          deploymentType: Kubernetes
+          execution:
+            steps:
+              - step:
+                  name: Deploy Blue Green
+                  identifier: Deploy_Blue_Green_step
+                  type: K8sBlueGreenDeploy
+                  spec: {}

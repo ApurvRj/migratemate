@@ -1,0 +1,43 @@
+pipeline:
+  name: Kubernetes Canary Traffic Split
+  identifier: Kubernetes_Canary_Traffic_Split
+  projectIdentifier: gateway_proxy
+  orgIdentifier: default
+  stages:
+    - stage:
+        name: Deploy Canary Traffic
+        identifier: Deploy_Canary_Traffic
+        type: Deployment
+        spec:
+          deploymentType: Kubernetes
+          execution:
+            steps:
+              - step:
+                  name: Deploy Canary Traffic
+                  identifier: Deploy_Canary_Traffic_step
+                  type: K8sCanaryDeploy
+                  spec: {}
+    - stage:
+        name: Promote Gate
+        identifier: Promote_Gate
+        type: Approval
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Promote Gate
+                  identifier: Promote_Gate_step
+                  type: HarnessApproval
+                  spec: {}
+    - stage:
+        name: Notify Edge Team
+        identifier: Notify_Edge_Team
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Notify Edge Team
+                  identifier: Notify_Edge_Team_step
+                  type: Http
+                  spec: {}

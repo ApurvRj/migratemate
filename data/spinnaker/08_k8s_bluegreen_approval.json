@@ -1,0 +1,11 @@
+{
+  "id": "pipe-bg-approval-008",
+  "name": "Blue Green Deploy with Approval",
+  "application": "catalog-api",
+  "parameterConfig": [{"name": "releaseTag", "default": "v2.1.0", "required": true}],
+  "triggers": [{"type": "git", "enabled": true, "project": "acme", "slug": "catalog-api", "branch": "release"}],
+  "stages": [
+    {"refId": "1", "name": "Approve Blue Green", "type": "manualJudgment", "requisiteStageRefIds": [], "instructions": "Approve rollout for ${ parameters.releaseTag }"},
+    {"refId": "2", "name": "Deploy Blue Green", "type": "deployManifest", "requisiteStageRefIds": ["1"], "account": "k8s-prod", "namespaceOverride": "prod", "trafficManagement": {"enabled": true, "options": {"strategy": "redblack"}}}
+  ]
+}

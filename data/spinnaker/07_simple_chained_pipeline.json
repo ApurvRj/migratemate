@@ -1,0 +1,9 @@
+{
+  "id": "pipe-chained-007",
+  "name": "Trigger Downstream Audit Pipeline",
+  "application": "compliance-hub",
+  "triggers": [{"type": "cron", "enabled": true, "cronExpression": "0 0 6 * * ? *"}],
+  "stages": [
+    {"refId": "1", "name": "Run Compliance Audit", "type": "pipeline", "requisiteStageRefIds": [], "application": "audit-svc", "pipeline": "nightly-audit"}
+  ]
+}

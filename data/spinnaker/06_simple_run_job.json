@@ -1,0 +1,9 @@
+{
+  "id": "pipe-runjob-006",
+  "name": "Run Integration Job",
+  "application": "orders-api",
+  "triggers": [{"type": "docker", "enabled": true, "registry": "ghcr.io", "repository": "acme/orders-api", "tag": "main-*"}],
+  "stages": [
+    {"refId": "1", "name": "Execute Integration Tests", "type": "runJobManifest", "requisiteStageRefIds": [], "account": "k8s-qa", "cloudProvider": "kubernetes"}
+  ]
+}

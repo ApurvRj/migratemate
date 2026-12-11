@@ -1,0 +1,77 @@
+{
+  "id": "pipe-k8s-staging-001",
+  "name": "Deploy Payments API to Staging",
+  "application": "payments-api",
+  "description": "Bake Helm chart and deploy Kubernetes manifest to staging",
+  "keepWaitingPipelines": false,
+  "limitConcurrent": true,
+  "parameterConfig": [
+    {
+      "name": "imageTag",
+      "default": "latest",
+      "description": "Docker image tag to deploy",
+      "required": true,
+      "pinned": true
+    },
+    {
+      "name": "namespace",
+      "default": "staging",
+      "hasOptions": true,
+      "options": [
+        {"value": "staging"},
+        {"value": "qa"}
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "type": "git",
+      "enabled": true,
+      "source": "github",
+      "project": "acme",
+      "slug": "payments-api",
+      "branch": "main",
+      "expectedArtifactIds": ["art-docker-payments"]
+    }
+  ],
+  "expectedArtifacts": [
+    {
+      "id": "art-docker-payments",
+      "displayName": "payments-api-image",
+      "matchArtifact": {
+        "type": "docker/image",
+        "name": "ghcr.io/acme/payments-api"
+      },
+      "useDefaultArtifact": true,
+      "defaultArtifact": {
+        "type": "docker/image",
+        "name": "ghcr.io/acme/payments-api",
+        "reference": "ghcr.io/acme/payments-api:latest"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "refId": "1",
+      "name": "Bake Helm Manifest",
+      "type": "bakeManifest",
+      "requisiteStageRefIds": [],
+      "templateRenderer": "HELM3",
+      "outputName": "payments-manifest",
+      "overrides": {
+        "image.tag": "${ parameters.imageTag }"
+      }
+    },
+    {
+      "refId": "2",
+      "name": "Deploy to Staging",
+      "type": "deployManifest",
+      "requisiteStageRefIds": ["1"],
+      "account": "k8s-staging",
+      "cloudProvider": "kubernetes",
+      "namespaceOverride": "${ parameters.namespace }",
+      "source": "artifact",
+      "manifestArtifactId": "baked-manifest"
+    }
+  ]
+}

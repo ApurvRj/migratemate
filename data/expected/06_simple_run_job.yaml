@@ -1,0 +1,18 @@
+pipeline:
+  name: Run Integration Job
+  identifier: Run_Integration_Job
+  projectIdentifier: orders_api
+  orgIdentifier: default
+  stages:
+    - stage:
+        name: Execute Integration Tests
+        identifier: Execute_Integration_Tests
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Execute Integration Tests
+                  identifier: Execute_Integration_Tests_step
+                  type: Run
+                  spec: {}

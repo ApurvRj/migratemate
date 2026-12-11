@@ -1,0 +1,11 @@
+{
+  "id": "pipe-k8s-canary-011",
+  "name": "Kubernetes Canary Traffic Split",
+  "application": "gateway-proxy",
+  "triggers": [{"type": "docker", "enabled": true, "registry": "ghcr.io", "repository": "acme/gateway-proxy", "tag": "latest"}],
+  "stages": [
+    {"refId": "1", "name": "Deploy Canary Traffic", "type": "deployManifest", "requisiteStageRefIds": [], "account": "k8s-prod", "namespaceOverride": "edge", "trafficManagement": {"enabled": true, "options": {"strategy": "canary"}}},
+    {"refId": "2", "name": "Promote Gate", "type": "manualJudgment", "requisiteStageRefIds": ["1"], "instructions": "Confirm canary latency SLO"},
+    {"refId": "3", "name": "Notify Edge Team", "type": "webhook", "requisiteStageRefIds": ["2"], "url": "https://hooks.example.com/edge", "method": "POST"}
+  ]
+}

@@ -1,0 +1,42 @@
+pipeline:
+  name: Dynamic Variables and Preconditions
+  identifier: Dynamic_Variables_and_Preconditions
+  projectIdentifier: feature_flags
+  orgIdentifier: default
+  stages:
+    - stage:
+        name: Evaluate Release Vars (REVIEW)
+        identifier: Evaluate_Release_Vars
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Manual Review Placeholder (evaluateVariables)
+                  identifier: Evaluate_Release_Vars_review
+                  type: Wait
+                  spec: {}
+    - stage:
+        name: Deploy Flags
+        identifier: Deploy_Flags
+        type: Deployment
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Deploy Flags
+                  identifier: Deploy_Flags_step
+                  type: K8sRollingDeploy
+                  spec: {}
+    - stage:
+        name: Check Preconditions (REVIEW)
+        identifier: Check_Preconditions
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Manual Review Placeholder (checkPreconditions)
+                  identifier: Check_Preconditions_review
+                  type: Wait
+                  spec: {}

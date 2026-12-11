@@ -1,0 +1,13 @@
+{
+  "id": "pipe-parallel-fanin-012",
+  "name": "Multi Region Fan In Deploy",
+  "application": "auth-service",
+  "parameterConfig": [{"name": "imageTag", "default": "v3.0.0", "required": true}],
+  "triggers": [{"type": "git", "enabled": true, "project": "acme", "slug": "auth-service", "branch": "main"}],
+  "stages": [
+    {"refId": "1", "name": "Deploy US East", "type": "deployManifest", "requisiteStageRefIds": [], "account": "k8s-us-east", "namespaceOverride": "auth"},
+    {"refId": "2", "name": "Deploy EU West", "type": "deployManifest", "requisiteStageRefIds": [], "account": "k8s-eu-west", "namespaceOverride": "auth"},
+    {"refId": "3", "name": "Global Release Approval", "type": "manualJudgment", "requisiteStageRefIds": ["1", "2"], "instructions": "Verify US and EU regions for ${ parameters.imageTag }"},
+    {"refId": "4", "name": "Post Global Audit", "type": "webhook", "requisiteStageRefIds": ["3"], "url": "https://hooks.example.com/global-audit", "method": "POST"}
+  ]
+}

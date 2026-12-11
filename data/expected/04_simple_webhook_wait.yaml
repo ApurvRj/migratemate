@@ -1,0 +1,33 @@
+pipeline:
+  name: Wait and Notify Webhook
+  identifier: Wait_and_Notify_Webhook
+  projectIdentifier: notifications_svc
+  orgIdentifier: default
+  stages:
+    - stage:
+        name: Cooldown Wait
+        identifier: Cooldown_Wait
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Cooldown Wait
+                  identifier: Cooldown_Wait_step
+                  type: Wait
+                  spec:
+                    duration: 30s
+    - stage:
+        name: Send Release Hook
+        identifier: Send_Release_Hook
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Send Release Hook
+                  identifier: Send_Release_Hook_step
+                  type: Http
+                  spec:
+                    url: https://hooks.example.com/release
+                    method: POST

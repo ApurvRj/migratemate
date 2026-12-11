@@ -1,0 +1,10 @@
+{
+  "id": "pipe-webhook-wait-004",
+  "name": "Wait and Notify Webhook",
+  "application": "notifications-svc",
+  "triggers": [{"type": "webhook", "enabled": true, "source": "release-bot"}],
+  "stages": [
+    {"refId": "1", "name": "Cooldown Wait", "type": "wait", "requisiteStageRefIds": [], "waitTime": 30},
+    {"refId": "2", "name": "Send Release Hook", "type": "webhook", "requisiteStageRefIds": ["1"], "url": "https://hooks.example.com/release", "method": "POST"}
+  ]
+}

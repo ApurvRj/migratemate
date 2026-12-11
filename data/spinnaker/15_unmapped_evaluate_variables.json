@@ -1,0 +1,11 @@
+{
+  "id": "pipe-unmapped-evalvars-015",
+  "name": "Dynamic Variables and Preconditions",
+  "application": "feature-flags",
+  "triggers": [{"type": "webhook", "enabled": true, "source": "ci"}],
+  "stages": [
+    {"refId": "1", "name": "Evaluate Release Vars", "type": "evaluateVariables", "requisiteStageRefIds": [], "variables": [{"key": "tier", "value": "gold"}]},
+    {"refId": "2", "name": "Deploy Flags", "type": "deployManifest", "requisiteStageRefIds": ["1"], "account": "k8s-prod", "namespaceOverride": "flags"},
+    {"refId": "3", "name": "Check Preconditions", "type": "checkPreconditions", "requisiteStageRefIds": ["2"], "preconditions": []}
+  ]
+}

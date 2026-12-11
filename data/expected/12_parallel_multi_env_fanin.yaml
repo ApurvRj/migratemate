@@ -1,0 +1,62 @@
+pipeline:
+  name: Multi Region Fan In Deploy
+  identifier: Multi_Region_Fan_In_Deploy
+  projectIdentifier: auth_service
+  orgIdentifier: default
+  variables:
+    - name: imageTag
+      type: String
+      default: v3.0.0
+      required: true
+  stages:
+    - parallel:
+        - stage:
+            name: Deploy US East
+            identifier: Deploy_US_East
+            type: Deployment
+            spec:
+              deploymentType: Kubernetes
+              execution:
+                steps:
+                  - step:
+                      name: Deploy US East
+                      identifier: Deploy_US_East_step
+                      type: K8sRollingDeploy
+                      spec: {}
+        - stage:
+            name: Deploy EU West
+            identifier: Deploy_EU_West
+            type: Deployment
+            spec:
+              deploymentType: Kubernetes
+              execution:
+                steps:
+                  - step:
+                      name: Deploy EU West
+                      identifier: Deploy_EU_West_step
+                      type: K8sRollingDeploy
+                      spec: {}
+    - stage:
+        name: Global Release Approval
+        identifier: Global_Release_Approval
+        type: Approval
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Global Release Approval
+                  identifier: Global_Release_Approval_step
+                  type: HarnessApproval
+                  spec: {}
+    - stage:
+        name: Post Global Audit
+        identifier: Post_Global_Audit
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Post Global Audit
+                  identifier: Post_Global_Audit_step
+                  type: Http
+                  spec: {}

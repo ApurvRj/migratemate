@@ -1,0 +1,11 @@
+{
+  "id": "pipe-rollback-009",
+  "name": "Deploy and Undo Rollout",
+  "application": "search-api",
+  "triggers": [{"type": "docker", "enabled": true, "registry": "ghcr.io", "repository": "acme/search-api", "tag": "v*"}],
+  "stages": [
+    {"refId": "1", "name": "Deploy Search Manifest", "type": "deployManifest", "requisiteStageRefIds": [], "account": "k8s-staging", "namespaceOverride": "staging"},
+    {"refId": "2", "name": "Verify Health", "type": "webhook", "requisiteStageRefIds": ["1"], "url": "https://health.example.com/check", "method": "GET"},
+    {"refId": "3", "name": "Undo Rollout on Check", "type": "undoRolloutManifest", "requisiteStageRefIds": ["2"], "account": "k8s-staging", "namespace": "staging"}
+  ]
+}

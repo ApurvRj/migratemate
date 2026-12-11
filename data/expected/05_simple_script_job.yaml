@@ -1,0 +1,24 @@
+pipeline:
+  name: Database Schema Migration Script
+  identifier: Database_Schema_Migration_Script
+  projectIdentifier: ledger_db
+  orgIdentifier: default
+  variables:
+    - name: targetEnv
+      type: String
+      default: staging
+      required: true
+  stages:
+    - stage:
+        name: Run DB Migrate
+        identifier: Run_DB_Migrate
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Run DB Migrate
+                  identifier: Run_DB_Migrate_step
+                  type: ShellScript
+                  spec:
+                    shell: Bash

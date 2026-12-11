@@ -1,0 +1,40 @@
+pipeline:
+  name: Deploy Payments API to Staging
+  identifier: Deploy_Payments_API_to_Staging
+  projectIdentifier: payments_api
+  orgIdentifier: default
+  variables:
+    - name: imageTag
+      type: String
+      default: latest
+      required: true
+    - name: namespace
+      type: String
+      default: staging
+      required: false
+  stages:
+    - stage:
+        name: Bake Helm Manifest
+        identifier: Bake_Helm_Manifest
+        type: Deployment
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Bake Helm Manifest
+                  identifier: Bake_Helm_Manifest_step
+                  type: K8sManifestBake
+                  spec: {}
+    - stage:
+        name: Deploy to Staging
+        identifier: Deploy_to_Staging
+        type: Deployment
+        spec:
+          deploymentType: Kubernetes
+          execution:
+            steps:
+              - step:
+                  name: Deploy to Staging
+                  identifier: Deploy_to_Staging_step
+                  type: K8sRollingDeploy
+                  spec: {}

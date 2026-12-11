@@ -1,0 +1,10 @@
+{
+  "id": "pipe-unmapped-tf-013",
+  "name": "Provision Infra with Terraform",
+  "application": "infra-core",
+  "triggers": [{"type": "git", "enabled": true, "project": "acme", "slug": "infra-core", "branch": "main"}],
+  "stages": [
+    {"refId": "1", "name": "Wait Lock", "type": "wait", "requisiteStageRefIds": [], "waitTime": 15},
+    {"refId": "2", "name": "Terraform Apply", "type": "terraformPlanApply", "requisiteStageRefIds": ["1"], "workspace": "prod"}
+  ]
+}

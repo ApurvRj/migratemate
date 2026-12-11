@@ -1,0 +1,13 @@
+{
+  "id": "pipe-multistage-010",
+  "name": "End to End Staging Release",
+  "application": "billing-worker",
+  "parameterConfig": [{"name": "buildNumber", "default": "100", "required": true}],
+  "triggers": [{"type": "git", "enabled": true, "project": "acme", "slug": "billing-worker", "branch": "main"}],
+  "stages": [
+    {"refId": "1", "name": "Run Smoke Job", "type": "runJobManifest", "requisiteStageRefIds": [], "account": "k8s-staging"},
+    {"refId": "2", "name": "Deploy Worker", "type": "deployManifest", "requisiteStageRefIds": ["1"], "account": "k8s-staging", "namespaceOverride": "billing"},
+    {"refId": "3", "name": "Wait Propagation", "type": "wait", "requisiteStageRefIds": ["2"], "waitTime": 45},
+    {"refId": "4", "name": "Post Release Webhook", "type": "webhook", "requisiteStageRefIds": ["3"], "url": "https://hooks.example.com/billing", "method": "POST", "payload": {"build": "${ parameters.buildNumber }"}}
+  ]
+}

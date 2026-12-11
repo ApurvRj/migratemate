@@ -1,0 +1,10 @@
+{
+  "id": "pipe-script-005",
+  "name": "Database Schema Migration Script",
+  "application": "ledger-db",
+  "parameterConfig": [{"name": "targetEnv", "default": "staging", "required": true}],
+  "triggers": [{"type": "git", "enabled": true, "project": "acme", "slug": "ledger-db", "branch": "main"}],
+  "stages": [
+    {"refId": "1", "name": "Run DB Migrate", "type": "script", "requisiteStageRefIds": [], "command": "./bin/migrate.sh --env ${ parameters.targetEnv }"}
+  ]
+}

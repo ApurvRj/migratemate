@@ -1,0 +1,10 @@
+{
+  "id": "pipe-unmapped-aws-014",
+  "name": "Bake AMI and Deploy Server Group",
+  "application": "legacy-monolith",
+  "triggers": [{"type": "jenkins", "enabled": true, "job": "monolith-build"}],
+  "stages": [
+    {"refId": "1", "name": "Bake AWS AMI", "type": "bake", "requisiteStageRefIds": [], "baseOs": "ubuntu", "regions": ["us-east-1"]},
+    {"refId": "2", "name": "Deploy Server Group", "type": "deploy", "requisiteStageRefIds": ["1"], "account": "aws-prod"}
+  ]
+}

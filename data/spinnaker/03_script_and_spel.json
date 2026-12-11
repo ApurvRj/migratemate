@@ -1,0 +1,40 @@
+{
+  "id": "pipe-cron-maintenance-003",
+  "name": "Nightly Smoke Test and Cleanup",
+  "application": "platform-jobs",
+  "triggers": [
+    {
+      "type": "cron",
+      "enabled": true,
+      "cronExpression": "0 0 2 * * ? *"
+    },
+    {
+      "type": "webhook",
+      "enabled": false,
+      "source": "manual-ops"
+    }
+  ],
+  "stages": [
+    {
+      "refId": "job-1",
+      "name": "Run Smoke Suite",
+      "type": "runJobManifest",
+      "requisiteStageRefIds": [],
+      "account": "k8s-staging",
+      "cloudProvider": "kubernetes",
+      "stageEnabled": {
+        "type": "expression",
+        "expression": "${ execution['trigger']['type'] == 'cron' }"
+      }
+    },
+    {
+      "refId": "script-2",
+      "name": "Cleanup Stale Previews",
+      "type": "script",
+      "requisiteStageRefIds": ["job-1"],
+      "command": "./scripts/cleanup.sh --env ${ parameters.env ?: 'staging' }",
+      "failPipeline": false,
+      "continuePipeline": true
+    }
+  ]
+}

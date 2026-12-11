@@ -1,0 +1,14 @@
+pipeline:
+  name: Trigger Downstream Audit Pipeline
+  identifier: Trigger_Downstream_Audit_Pipeline
+  projectIdentifier: compliance_hub
+  orgIdentifier: default
+  stages:
+    - stage:
+        name: Run Compliance Audit
+        identifier: Run_Compliance_Audit
+        type: Pipeline
+        spec:
+          org: default
+          project: audit_svc
+          pipeline: nightly_audit

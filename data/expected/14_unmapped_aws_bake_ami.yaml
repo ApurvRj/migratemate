@@ -1,0 +1,30 @@
+pipeline:
+  name: Bake AMI and Deploy Server Group
+  identifier: Bake_AMI_and_Deploy_Server_Group
+  projectIdentifier: legacy_monolith
+  orgIdentifier: default
+  stages:
+    - stage:
+        name: Bake AWS AMI (REVIEW)
+        identifier: Bake_AWS_AMI
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Manual Review Placeholder (bake)
+                  identifier: Bake_AWS_AMI_review
+                  type: Wait
+                  spec: {}
+    - stage:
+        name: Deploy Server Group
+        identifier: Deploy_Server_Group
+        type: Deployment
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Deploy Server Group
+                  identifier: Deploy_Server_Group_step
+                  type: Deploy
+                  spec: {}

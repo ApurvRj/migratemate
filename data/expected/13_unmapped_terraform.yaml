@@ -1,0 +1,30 @@
+pipeline:
+  name: Provision Infra with Terraform
+  identifier: Provision_Infra_with_Terraform
+  projectIdentifier: infra_core
+  orgIdentifier: default
+  stages:
+    - stage:
+        name: Wait Lock
+        identifier: Wait_Lock
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Wait Lock
+                  identifier: Wait_Lock_step
+                  type: Wait
+                  spec: {}
+    - stage:
+        name: Terraform Apply (REVIEW)
+        identifier: Terraform_Apply
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Manual Review Placeholder (terraformPlanApply)
+                  identifier: Terraform_Apply_review
+                  type: Wait
+                  spec: {}

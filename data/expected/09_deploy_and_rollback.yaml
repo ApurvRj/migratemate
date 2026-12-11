@@ -1,0 +1,44 @@
+pipeline:
+  name: Deploy and Undo Rollout
+  identifier: Deploy_and_Undo_Rollout
+  projectIdentifier: search_api
+  orgIdentifier: default
+  stages:
+    - stage:
+        name: Deploy Search Manifest
+        identifier: Deploy_Search_Manifest
+        type: Deployment
+        spec:
+          deploymentType: Kubernetes
+          execution:
+            steps:
+              - step:
+                  name: Deploy Search Manifest
+                  identifier: Deploy_Search_Manifest_step
+                  type: K8sRollingDeploy
+                  spec: {}
+    - stage:
+        name: Verify Health
+        identifier: Verify_Health
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Verify Health
+                  identifier: Verify_Health_step
+                  type: Http
+                  spec: {}
+    - stage:
+        name: Undo Rollout on Check
+        identifier: Undo_Rollout_on_Check
+        type: Deployment
+        spec:
+          deploymentType: Kubernetes
+          execution:
+            steps:
+              - step:
+                  name: Undo Rollout on Check
+                  identifier: Undo_Rollout_on_Check_step
+                  type: K8sRollingRollback
+                  spec: {}

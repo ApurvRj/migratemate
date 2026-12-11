@@ -1,0 +1,74 @@
+pipeline:
+  name: Prod Canary Deploy with Approval
+  identifier: Prod_Canary_Deploy_with_Approval
+  projectIdentifier: checkout_service
+  orgIdentifier: default
+  variables:
+    - name: releaseVersion
+      type: String
+      default: 1.0.0
+      required: true
+  stages:
+    - parallel:
+        - stage:
+            name: Deploy Baseline
+            identifier: Deploy_Baseline
+            type: Deployment
+            spec:
+              deploymentType: Kubernetes
+              execution:
+                steps:
+                  - step:
+                      name: Deploy Baseline
+                      identifier: Deploy_Baseline_step
+                      type: K8sRollingDeploy
+                      spec: {}
+        - stage:
+            name: Deploy Canary
+            identifier: Deploy_Canary
+            type: Deployment
+            spec:
+              deploymentType: Kubernetes
+              execution:
+                steps:
+                  - step:
+                      name: Deploy Canary
+                      identifier: Deploy_Canary_step
+                      type: K8sRollingDeploy
+                      spec: {}
+    - stage:
+        name: Kayenta Canary Analysis
+        identifier: Kayenta_Canary_Analysis
+        type: Deployment
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Kayenta Canary Analysis
+                  identifier: Kayenta_Canary_Analysis_step
+                  type: Verify
+                  spec: {}
+    - stage:
+        name: Approve Production Rollout
+        identifier: Approve_Production_Rollout
+        type: Approval
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Approve Production Rollout
+                  identifier: Approve_Production_Rollout_step
+                  type: HarnessApproval
+                  spec: {}
+    - stage:
+        name: Notify Slack
+        identifier: Notify_Slack
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Notify Slack
+                  identifier: Notify_Slack_step
+                  type: Http
+                  spec: {}

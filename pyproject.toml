@@ -1,0 +1,32 @@
+[project]
+name = "migratemate"
+version = "0.1.0"
+description = "Agentic Spinnaker-to-Harness CD pipeline converter with validation, repair, and human-review gating."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "google-genai>=1.0",
+    "jsonschema>=4.20",
+    "langgraph>=0.2",
+    "numpy>=1.26",
+    "pydantic>=2.0",
+    "pyyaml>=6.0",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+supabase = [
+    "psycopg[binary]>=3.1",
+    "pgvector>=0.3",
+]
+ui = [
+    "streamlit>=1.40",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
