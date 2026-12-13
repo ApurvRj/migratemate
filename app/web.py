@@ -2,6 +2,16 @@
 
 from __future__ import annotations
 
+MIGRATEMATE_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#1f7044"/>
+  <rect x="3" y="3" width="58" height="58" rx="11" stroke="#dcebe2" stroke-opacity="0.35" stroke-width="2"/>
+  <circle cx="19" cy="22" r="5" fill="#dcebe2"/>
+  <circle cx="19" cy="42" r="5" fill="#dcebe2" fill-opacity="0.75"/>
+  <path d="M24 22h11l8 10-8 10H24" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 32h18" stroke="#dcebe2" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="46" cy="32" r="5.5" fill="#ffffff"/>
+</svg>"""
+
 
 def render_web_ui_html() -> str:
     """Return a self-contained single-page web UI calling FastAPI endpoints."""
@@ -11,6 +21,7 @@ def render_web_ui_html() -> str:
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MigrateMate — Spinnaker to Harness CD</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <style>
     :root {
       --canvas: #f4f7f5; --surface: #ffffff; --surface-2: #edf3ef;
@@ -32,7 +43,9 @@ def render_web_ui_html() -> str:
       position: sticky; top: 0; z-index: 10;
     }
     header h1 { margin: 0; font-size: 22px; line-height: 1.1; font-family: Georgia, "Times New Roman", serif; }
-    header p { margin: 5px 0 0; color: var(--muted); font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { width: 38px; height: 38px; flex-shrink: 0; display: block; border-radius: 9px; box-shadow: 0 3px 10px rgba(31,112,68,.2); }
     nav { display: flex; gap: 4px; flex-wrap: wrap; }
     nav button {
       background: transparent; color: var(--muted); border: 0; border-bottom: 2px solid transparent;
@@ -103,9 +116,20 @@ def render_web_ui_html() -> str:
     <button id="consent-all" style="margin-left:6px;border:1px solid #1f7044;background:#1f7044;color:#fff;padding:7px 10px;border-radius:6px;cursor:pointer;">Allow analytics</button>
   </div>
   <header>
-    <div>
-      <h1>MigrateMate</h1>
-      <p>Spinnaker to Harness CD migration workspace</p>
+    <div class="brand">
+      <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <rect width="64" height="64" rx="14" fill="#1f7044"/>
+        <rect x="3" y="3" width="58" height="58" rx="11" stroke="#dcebe2" stroke-opacity="0.35" stroke-width="2"/>
+        <circle cx="19" cy="22" r="5" fill="#dcebe2"/>
+        <circle cx="19" cy="42" r="5" fill="#dcebe2" fill-opacity="0.75"/>
+        <path d="M24 22h11l8 10-8 10H24" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M24 32h18" stroke="#dcebe2" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="46" cy="32" r="5.5" fill="#ffffff"/>
+      </svg>
+      <div>
+        <h1>MigrateMate</h1>
+        <p>Spinnaker to Harness CD migration workspace</p>
+      </div>
     </div>
     <nav>
       <button class="active" onclick="showTab('convert', this)">Converter</button>

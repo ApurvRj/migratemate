@@ -29,7 +29,14 @@ def test_health_and_mappings_endpoints() -> None:
     home_resp = client.get("/")
     assert home_resp.status_code == 200
     assert "MigrateMate" in home_resp.text
+    assert 'href="/icon.svg"' in home_resp.text
     assert 'href="/docs"' not in home_resp.text
+
+    for icon_path in ("/icon.svg", "/favicon.ico"):
+        icon_resp = client.get(icon_path)
+        assert icon_resp.status_code == 200
+        assert "image/svg+xml" in icon_resp.headers["content-type"]
+        assert "<svg" in icon_resp.text
 
     health_resp = client.get("/health")
     assert health_resp.status_code == 200

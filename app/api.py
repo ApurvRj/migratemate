@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
 from app.batch import convert_batch
@@ -34,7 +34,7 @@ from app.security import (
     verify_turnstile,
 )
 from app.templates import extract_common_templates
-from app.web import render_web_ui_html
+from app.web import MIGRATEMATE_ICON_SVG, render_web_ui_html
 
 DEFAULT_DOCS_DIR = Path(__file__).resolve().parent.parent / "data" / "harness_docs"
 
@@ -155,6 +155,13 @@ app.add_middleware(
 def home() -> HTMLResponse:
     """Serve the interactive MigrateMate web UI."""
     return HTMLResponse(content=render_web_ui_html())
+
+
+@app.get("/icon.svg")
+@app.get("/favicon.ico")
+def favicon() -> Response:
+    """Serve the MigrateMate SVG brand icon and favicon."""
+    return Response(content=MIGRATEMATE_ICON_SVG, media_type="image/svg+xml")
 
 
 @app.get("/health")

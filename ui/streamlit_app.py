@@ -29,6 +29,7 @@ DOCS_DIR = PROJECT_ROOT / "data" / "harness_docs"
 
 st.set_page_config(
     page_title="MigrateMate — Spinnaker to Harness CD",
+    page_icon="🔀",
     layout="wide",
 )
 
