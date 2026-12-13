@@ -89,6 +89,11 @@ def render_web_ui_html() -> str:
     @media (max-width: 720px) { .outcomes { grid-template-columns: 1fr; } .flow-arrow { display: none; } }
     .outcome-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface); font-size: 12.5px; }
     .outcome-card strong { display: block; margin-bottom: 2px; }
+    .explain-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 18px; margin-top: 14px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 13px; color: var(--ink); }
+    @media (max-width: 720px) { .explain-grid { grid-template-columns: 1fr; } }
+    .explain-item { padding: 8px 10px; border-left: 3px solid var(--green); background: var(--canvas); border-radius: 0 6px 6px 0; }
+    .explain-item strong { color: var(--green); }
+    .note-box { margin-top: 12px; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12.5px; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -135,8 +140,11 @@ def render_web_ui_html() -> str:
       <div class="card" style="margin-bottom:16px;">
         <h3>MigrateMate Architecture &amp; Flow</h3>
         <div id="infoMeta">
-          <p style="margin:0 0 10px;color:var(--muted);font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:13.5px;">
-            LangGraph pipeline converting Spinnaker JSON into validated Harness CD YAML with Supabase pgvector RAG, Gemini synthesis, automated repair, and confidence gating.
+          <p style="margin:0 0 8px;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:13.5px;">
+            MigrateMate converts <strong>Spinnaker pipeline JSON</strong> into validated <strong>Harness CD YAML</strong>. Instead of letting an LLM guess blindly, it combines deterministic stage mapping, RAG over Harness docs, a validate-and-repair loop, and a human-review safety gate.
+          </p>
+          <p style="margin:0 0 10px;color:var(--muted);font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:12.5px;">
+            Start in the <strong>Converter</strong> tab by pasting or uploading any Spinnaker pipeline JSON, or explore supported conversions in <strong>Stage Mappings</strong>.
           </p>
           <div class="metrics" id="infoPills">
             <span class="pill">LangGraph</span>
@@ -200,6 +208,17 @@ def render_web_ui_html() -> str:
             Invalid input JSON or schema errors remaining after repair attempts.
           </div>
         </div>
+        <div class="explain-grid">
+          <div class="explain-item"><strong>1. Parse:</strong> Reads the pipeline JSON, resolves stage dependencies into parallel/sequential waves, and extracts SpEL expressions (<code>${ ... }</code>).</div>
+          <div class="explain-item"><strong>2. Map:</strong> Matches Spinnaker stages &amp; triggers to Harness equivalents and auto-translates simple parameter expressions (e.g. <code>&lt;+pipeline.variables.*&gt;</code>).</div>
+          <div class="explain-item"><strong>3. Retrieve:</strong> Searches Supabase <code>pgvector</code> using Gemini embeddings to fetch only the Harness docs and YAML examples needed for your pipeline.</div>
+          <div class="explain-item"><strong>4. Generate:</strong> Gemini writes the Harness CD YAML grounded in the mapped plan and retrieved Harness templates (with an offline deterministic fallback).</div>
+          <div class="explain-item"><strong>5–6. Validate &amp; Repair:</strong> Checks YAML syntax, JSON Schema, unique stage IDs, and leftover SpEL; feeds any errors back to the model up to 3 times.</div>
+          <div class="explain-item"><strong>7. Confidence Gate:</strong> Never guesses on unknown stages or complex SpEL—flags them in <code>review_reasons</code> so engineers review only risky migrations.</div>
+        </div>
+        <div class="note-box">
+          <strong>Confidence Score:</strong> <code>0.85 × mapping_confidence + 0.15 × retrieval_coverage − repair &amp; warning penalties</code>. Pipelines with unmapped stages are capped at <strong>0.65</strong> and always flagged for review; invalid YAML is capped at <strong>0.40</strong>.
+        </div>
       </div>
 
       <div class="card">
@@ -228,6 +247,9 @@ def render_web_ui_html() -> str:
             <div class="flow-title">Step Templates</div>
             <div class="flow-desc">Extract shared steps &amp; rewrite with templateRef</div>
           </div>
+        </div>
+        <div class="note-box">
+          <strong>Bulk Migration:</strong> Converts an entire directory of pipelines in parallel via <code>POST /convert/batch</code> or <code>scripts/convert_batch.py</code>, sorts risky pipelines into <code>review_queue.json</code> by lowest confidence first, and optionally extracts repeated steps across pipelines into reusable Harness <code>Step</code> templates.
         </div>
       </div>
     </section>
