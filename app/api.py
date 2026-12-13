@@ -6,8 +6,9 @@ import os
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from app.batch import convert_batch
@@ -24,6 +25,14 @@ from app.rag import (
     load_harness_chunks,
 )
 from app.schemas import BatchConversionSummary, ConversionReport, TemplateExtractionReport
+from app.security import (
+    SecurityMiddleware,
+    audit_log,
+    reject_honeypot,
+    sanitize_payload,
+    trusted_client_ip,
+    verify_turnstile,
+)
 from app.templates import extract_common_templates
 from app.web import render_web_ui_html
 
@@ -36,6 +45,7 @@ class ConvertRequest(BaseModel):
     pipeline: dict[str, Any] | str
     max_repairs: int | None = Field(default=None, ge=0, le=10)
     confidence_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
+    honeypot: str = ""
 
 
 class BatchConvertRequest(BaseModel):
@@ -107,6 +117,37 @@ app = FastAPI(
     title="MigrateMate API",
     description="Convert Spinnaker pipeline JSON to validated Harness CD YAML.",
     version="0.1.0",
+    docs_url=None,
+    redoc_url=None,
+)
+
+allowed_origins = [
+    item.strip()
+    for item in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+    if item.strip()
+]
+app.add_middleware(SecurityMiddleware, window_seconds=60, max_requests=60)
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    if os.getenv("ENVIRONMENT", "").lower() in {"production", "prod"}:
+        if exc.status_code >= 500:
+            return PlainTextResponse("Internal server error", status_code=500)
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+
+
+@app.exception_handler(Exception)
+async def unexpected_exception_handler(request: Request, exc: Exception):
+    if os.getenv("ENVIRONMENT", "").lower() in {"production", "prod"}:
+        return PlainTextResponse("Internal server error", status_code=500)
+    raise exc
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Turnstile-Token"],
 )
 
 
@@ -177,14 +218,21 @@ def list_mappings() -> dict[str, Any]:
 @app.post("/convert", response_model=ConversionReport)
 def convert_pipeline(payload: ConvertRequest, request: Request) -> ConversionReport:
     """Convert a single Spinnaker pipeline JSON into validated Harness CD YAML."""
+    reject_honeypot(payload.model_dump())
+    turnstile_token = request.headers.get("X-Turnstile-Token", "")
+    if os.getenv("ENVIRONMENT", "").lower() in {"production", "prod"}:
+        if not verify_turnstile(turnstile_token, trusted_client_ip(request)):
+            raise HTTPException(status_code=403, detail="Bot verification failed")
+    sanitized_pipeline = sanitize_payload(payload.pipeline)
     store, embedder = _ensure_rag_dependencies(request.app)
     state = run_migration(
-        payload.pipeline,
+        sanitized_pipeline,
         max_repairs=payload.max_repairs,
         confidence_threshold=payload.confidence_threshold,
         vector_store=store,
         embedder=embedder,
     )
+    audit_log("pipeline.convert", "anonymous", trusted_client_ip(request), "success")
     return ConversionReport.model_validate(state["conversion_report"])
 
 
@@ -194,6 +242,7 @@ def convert_pipelines_batch(
     request: Request,
 ) -> BatchConvertResponse:
     """Batch-convert multiple Spinnaker pipelines and optionally extract templates."""
+    payload.pipelines = [sanitize_payload(pipeline) for pipeline in payload.pipelines]
     store, embedder = _ensure_rag_dependencies(request.app)
     summary = convert_batch(
         payload.pipelines,

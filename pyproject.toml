@@ -5,6 +5,7 @@ description = "Agentic Spinnaker-to-Harness CD pipeline converter with validatio
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "bcrypt>=4.0",
     "fastapi>=0.115",
     "google-genai>=1.0",
     "jsonschema>=4.20",

@@ -73,7 +73,15 @@ if mode == "Single Pipeline":
         uploaded = st.file_uploader("Or upload Spinnaker JSON", type=["json"])
 
         if uploaded is not None:
-            default_json = uploaded.read().decode("utf-8")
+            uploaded_bytes = uploaded.getvalue()
+            if len(uploaded_bytes) > 2_000_000:
+                st.error("Upload exceeds the 2 MB limit.")
+                st.stop()
+            stripped = uploaded_bytes.lstrip()
+            if not stripped.startswith((b"{", b"[")):
+                st.error("Upload must contain JSON data.")
+                st.stop()
+            default_json = uploaded_bytes.decode("utf-8")
         elif selected != "(Paste custom JSON)":
             default_json = (SPINNAKER_DIR / selected).read_text(encoding="utf-8")
         else:
@@ -139,7 +147,17 @@ elif mode == "Batch & Templates":
 
     if st.button("Run Batch Conversion", type="primary"):
         if uploaded_files:
-            sources = [f.read().decode("utf-8") for f in uploaded_files]
+            sources = []
+            for uploaded_file in uploaded_files:
+                uploaded_bytes = uploaded_file.getvalue()
+                if len(uploaded_bytes) > 2_000_000:
+                    st.error(f"{uploaded_file.name}: upload exceeds the 2 MB limit.")
+                    st.stop()
+                stripped = uploaded_bytes.lstrip()
+                if not stripped.startswith((b"{", b"[")):
+                    st.error(f"{uploaded_file.name}: upload must contain JSON data.")
+                    st.stop()
+                sources.append(uploaded_bytes.decode("utf-8"))
         else:
             sources = sorted(SPINNAKER_DIR.glob("*.json"))
 

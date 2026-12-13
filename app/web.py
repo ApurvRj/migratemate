@@ -13,51 +13,58 @@ def render_web_ui_html() -> str:
   <title>MigrateMate — Spinnaker to Harness CD</title>
   <style>
     :root {
-      --bg: #0b1020; --panel: #131a2e; --border: #25304d;
-      --text: #e6ebf5; --muted: #9aa7c7; --accent: #4f8cff;
-      --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
+      --canvas: #f4f7f5; --surface: #ffffff; --surface-2: #edf3ef;
+      --ink: #17231c; --muted: #66756d; --line: #d9e3dc;
+      --green: #1f7044; --green-soft: #dcebe2; --amber: #9a6711;
+      --red: #b33a3a; --code: #19221d;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg); color: var(--text); line-height: 1.5;
+      margin: 0; font-family: Georgia, "Times New Roman", serif;
+      background: var(--canvas); color: var(--ink); line-height: 1.5;
+      background-image: linear-gradient(rgba(31,112,68,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(31,112,68,.035) 1px, transparent 1px);
+      background-size: 24px 24px;
     }
     header {
-      padding: 20px 28px; border-bottom: 1px solid var(--border);
+      min-height: 74px; padding: 14px 32px; border-bottom: 1px solid var(--line);
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      background: #0f1629;
+      background: rgba(255,255,255,.94);
+      position: sticky; top: 0; z-index: 10;
     }
-    header h1 { margin: 0; font-size: 20px; }
-    header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-    nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    header h1 { margin: 0; font-size: 22px; line-height: 1.1; font-family: Georgia, "Times New Roman", serif; }
+    header p { margin: 5px 0 0; color: var(--muted); font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    nav { display: flex; gap: 4px; flex-wrap: wrap; }
     nav button {
-      background: var(--panel); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px;
+      background: transparent; color: var(--muted); border: 0; border-bottom: 2px solid transparent;
+      padding: 10px 12px; cursor: pointer; font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;
     }
-    nav button.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-    main { max-width: 1200px; margin: 24px auto; padding: 0 20px 48px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    nav button.active { color: var(--green); border-bottom-color: var(--green); font-weight: 700; }
+    main { max-width: 1320px; margin: 28px auto; padding: 0 24px 48px; }
+    .grid { display: grid; grid-template-columns: minmax(300px,.9fr) minmax(420px,1.1fr); gap: 18px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } header { position: static; padding: 14px 18px; } main { margin-top: 18px; padding-inline: 14px; } }
     .card {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 12px; padding: 16px;
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 8px; padding: 18px; box-shadow: 0 8px 24px rgba(27,55,38,.045);
     }
+    .card h3, .card h4 { margin: 0 0 12px; }
     textarea, pre {
-      width: 100%; background: #090d1a; color: #dbe7ff; border: 1px solid var(--border);
-      border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      width: 100%; background: var(--code); color: #dce8df; border: 1px solid #26372d;
+      border-radius: 6px; padding: 14px; font-family: "SFMono-Regular", Consolas, monospace;
       font-size: 12.5px; overflow: auto;
     }
     textarea { min-height: 360px; resize: vertical; }
     pre { min-height: 220px; max-height: 460px; white-space: pre-wrap; }
     .btn {
-      background: var(--accent); color: #fff; border: none; padding: 10px 16px;
-      border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 10px;
+      background: var(--green); color: #fff; border: 1px solid var(--green); padding: 11px 16px;
+      border-radius: 6px; font-weight: 700; cursor: pointer; margin-top: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
     }
+    .btn:hover { background: #195d39; }
     .btn:disabled { opacity: 0.6; cursor: wait; }
-    .metrics { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .metrics { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .pill {
-      background: #0d1426; border: 1px solid var(--border);
-      padding: 6px 10px; border-radius: 8px; font-size: 12px;
+      background: var(--surface-2); border: 1px solid var(--line);
+      padding: 5px 9px; border-radius: 999px; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;
     }
     .status-converted { border-color: var(--ok); color: var(--ok); }
     .status-needs_review { border-color: var(--warn); color: var(--warn); }
@@ -70,10 +77,15 @@ def render_web_ui_html() -> str:
   </style>
 </head>
 <body>
+  <div id="consent-banner" hidden style="position:fixed;inset:auto 16px 16px 16px;z-index:30;background:#fff;border:1px solid #d9e3dc;border-radius:8px;padding:12px 16px;box-shadow:0 10px 30px rgba(27,55,38,.12);font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:13px;">
+    We use essential processing for migration requests and optional analytics only with consent.
+    <button id="consent-essential" style="margin-left:12px;border:1px solid #d9e3dc;background:#fff;padding:7px 10px;border-radius:6px;cursor:pointer;">Essential only</button>
+    <button id="consent-all" style="margin-left:6px;border:1px solid #1f7044;background:#1f7044;color:#fff;padding:7px 10px;border-radius:6px;cursor:pointer;">Allow analytics</button>
+  </div>
   <header>
     <div>
-      <h1>MigrateMate: Spinnaker → Harness CD</h1>
-      <p>LangGraph conversion workflow with Supabase pgvector RAG, Gemini synthesis, schema repair, and confidence gating</p>
+      <h1>MigrateMate</h1>
+      <p>Spinnaker to Harness CD migration workspace</p>
     </div>
     <nav>
       <button class="active" onclick="showTab('convert', this)">Converter</button>
@@ -88,6 +100,7 @@ def render_web_ui_html() -> str:
         <h3>Spinnaker Pipeline JSON</h3>
         <input type="file" accept=".json" onchange="loadFile(event)" style="margin-bottom:8px;color:var(--muted);" />
         <textarea id="jsonInput" placeholder="Paste your Spinnaker pipeline JSON here or upload a .json file..."></textarea>
+        <input id="website" name="website" autocomplete="off" tabindex="-1" aria-hidden="true" style="position:absolute;left:-10000px;" />
         <button id="convertBtn" class="btn" onclick="convertPipeline()">Convert to Harness YAML</button>
       </div>
       <div class="card">
@@ -112,12 +125,16 @@ def render_web_ui_html() -> str:
     </section>
   </main>
 
-  <script type="module">
-    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
-    mermaid.initialize({ startOnLoad: false, theme: 'default' });
-    window.__mermaid = mermaid;
-  </script>
   <script>
+    const consentKey = 'migratemate_consent_v2';
+    const savedConsent = localStorage.getItem(consentKey);
+    if (!savedConsent) document.getElementById('consent-banner').hidden = false;
+    function setConsent(mode) {
+      localStorage.setItem(consentKey, JSON.stringify({ mode, updatedAt: new Date().toISOString() }));
+      document.getElementById('consent-banner').hidden = true;
+    }
+    document.getElementById('consent-essential').addEventListener('click', () => setConsent('essential'));
+    document.getElementById('consent-all').addEventListener('click', () => setConsent('analytics'));
     function showTab(name, btn) {
       for (const id of ['convert', 'mappings', 'info']) {
         document.getElementById('tab-' + id).classList.toggle('hidden', id !== name);
@@ -131,7 +148,30 @@ def render_web_ui_html() -> str:
     function loadFile(evt) {
       const file = evt.target.files[0];
       if (!file) return;
-      file.text().then(t => document.getElementById('jsonInput').value = t);
+      if (!file.name.toLowerCase().endsWith('.json')) {
+        alert('Only JSON files are allowed.');
+        evt.target.value = '';
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        alert('The selected file exceeds the 2 MB limit.');
+        evt.target.value = '';
+        return;
+      }
+      file.text().then(text => {
+        const stripped = text.trimStart();
+        if (!stripped.startsWith('{') && !stripped.startsWith('[')) {
+          alert('The selected file is not valid JSON.');
+          evt.target.value = '';
+          return;
+        }
+        try { JSON.parse(text); } catch (error) {
+          alert('The selected file is not valid JSON.');
+          evt.target.value = '';
+          return;
+        }
+        document.getElementById('jsonInput').value = text;
+      });
     }
 
     async function convertPipeline() {
@@ -152,7 +192,7 @@ def render_web_ui_html() -> str:
         const res = await fetch('/convert', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pipeline: payload })
+          body: JSON.stringify({ pipeline: payload, honeypot: document.getElementById('website').value })
         });
         const data = await res.json();
         metrics.innerHTML = `
@@ -259,29 +299,6 @@ def render_web_ui_html() -> str:
           </div>
         `).join('');
 
-        let mermaidApi = window.__mermaid;
-        if (!mermaidApi) {
-          try {
-            const mod = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
-            mod.default.initialize({ startOnLoad: false, theme: 'default' });
-            mermaidApi = mod.default;
-            window.__mermaid = mermaidApi;
-          } catch {
-            mermaidApi = null;
-          }
-        }
-
-        if (mermaidApi) {
-          for (let i = 0; i < diagrams.length; i++) {
-            const slot = document.getElementById('diagram-slot-' + i);
-            try {
-              const rendered = await mermaidApi.render('mm-svg-' + i, diagrams[i]);
-              slot.innerHTML = rendered.svg;
-            } catch {
-              slot.innerHTML = `<pre style="color:#111;background:#f8fafc;">${escapeHtml(diagrams[i])}</pre>`;
-            }
-          }
-        }
         infoLoaded = true;
       } catch (err) {
         metaEl.textContent = 'Failed to load architecture info: ' + err;
