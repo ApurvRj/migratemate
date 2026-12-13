@@ -66,14 +66,29 @@ def render_web_ui_html() -> str:
       background: var(--surface-2); border: 1px solid var(--line);
       padding: 5px 9px; border-radius: 999px; font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;
     }
-    .status-converted { border-color: var(--ok); color: var(--ok); }
-    .status-needs_review { border-color: var(--warn); color: var(--warn); }
-    .status-failed { border-color: var(--err); color: var(--err); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    .status-converted { border-color: var(--green); color: var(--green); }
+    .status-needs_review { border-color: var(--amber); color: var(--amber); }
+    .status-failed { border-color: var(--red); color: var(--red); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
     th { color: var(--muted); font-weight: 600; }
     .hidden { display: none; }
-    .diagram-wrap { background: #fff; border-radius: 8px; padding: 12px; margin-bottom: 16px; overflow: auto; }
+    .flow-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin: 12px 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    .flow-node {
+      flex: 1 1 135px; min-width: 130px; background: var(--surface-2); border: 1px solid var(--line);
+      border-radius: 8px; padding: 11px 12px;
+    }
+    .flow-node.loop { border-color: var(--amber); background: #fdf8ee; }
+    .flow-node.gate { border-color: var(--green); background: var(--green-soft); }
+    .flow-step { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--green); margin-bottom: 3px; }
+    .flow-node.loop .flow-step { color: var(--amber); }
+    .flow-title { font-size: 14px; font-weight: 700; color: var(--ink); }
+    .flow-desc { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+    .flow-arrow { display: flex; align-items: center; color: var(--muted); font-weight: 700; font-size: 16px; }
+    .outcomes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    @media (max-width: 720px) { .outcomes { grid-template-columns: 1fr; } .flow-arrow { display: none; } }
+    .outcome-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface); font-size: 12.5px; }
+    .outcome-card strong { display: block; margin-bottom: 2px; }
   </style>
 </head>
 <body>
@@ -118,10 +133,103 @@ def render_web_ui_html() -> str:
 
     <section id="tab-info" class="hidden">
       <div class="card" style="margin-bottom:16px;">
-        <h3>LangGraph Workflow &amp; Architecture</h3>
-        <div id="infoMeta">Loading...</div>
+        <h3>MigrateMate Architecture &amp; Flow</h3>
+        <div id="infoMeta">
+          <p style="margin:0 0 10px;color:var(--muted);font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:13.5px;">
+            LangGraph pipeline converting Spinnaker JSON into validated Harness CD YAML with Supabase pgvector RAG, Gemini synthesis, automated repair, and confidence gating.
+          </p>
+          <div class="metrics" id="infoPills">
+            <span class="pill">LangGraph</span>
+            <span class="pill">Google Gemini</span>
+            <span class="pill">Supabase pgvector</span>
+            <span class="pill">FastAPI + jsonschema</span>
+          </div>
+        </div>
       </div>
-      <div id="diagramsContainer"></div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <h3>1. LangGraph Conversion &amp; Repair Flow</h3>
+        <div class="flow-row">
+          <div class="flow-node">
+            <div class="flow-step">1 · Parse</div>
+            <div class="flow-title">Spinnaker JSON</div>
+            <div class="flow-desc">Extract triggers, params, SpEL &amp; DAG layers</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node">
+            <div class="flow-step">2 · Map</div>
+            <div class="flow-title">Stage &amp; Trigger Map</div>
+            <div class="flow-desc">Match 13 stages &amp; 5 triggers; flag unmapped</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node">
+            <div class="flow-step">3 · Retrieve</div>
+            <div class="flow-title">Supabase pgvector</div>
+            <div class="flow-desc">Fetch top Harness docs &amp; YAML templates</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node">
+            <div class="flow-step">4 · Generate</div>
+            <div class="flow-title">Gemini Synthesis</div>
+            <div class="flow-desc">Produce Harness CD YAML from plan + docs</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node loop">
+            <div class="flow-step">5 ↔ 6 · Loop</div>
+            <div class="flow-title">Validate &amp; Repair</div>
+            <div class="flow-desc">JSON Schema + semantic lints; retry up to 3×</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node gate">
+            <div class="flow-step">7 · Gate</div>
+            <div class="flow-title">Confidence Check</div>
+            <div class="flow-desc">Score mapping, coverage &amp; warnings</div>
+          </div>
+        </div>
+        <div class="outcomes">
+          <div class="outcome-card status-converted">
+            <strong>converted</strong>
+            Schema valid, all stages mapped, confidence ≥ 0.75.
+          </div>
+          <div class="outcome-card status-needs_review">
+            <strong>needs_review</strong>
+            Valid YAML with unmapped stages, complex SpEL, or confidence &lt; 0.75.
+          </div>
+          <div class="outcome-card status-failed">
+            <strong>failed</strong>
+            Invalid input JSON or schema errors remaining after repair attempts.
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>2. Batch &amp; Template Extraction Flow</h3>
+        <div class="flow-row">
+          <div class="flow-node">
+            <div class="flow-step">Input</div>
+            <div class="flow-title">Pipeline Folder</div>
+            <div class="flow-desc">Multiple Spinnaker JSON files</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node">
+            <div class="flow-step">Workers</div>
+            <div class="flow-title">ThreadPool</div>
+            <div class="flow-desc">Run LangGraph concurrently with shared store</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node">
+            <div class="flow-step">Outputs</div>
+            <div class="flow-title">YAML + Reports</div>
+            <div class="flow-desc">Converted files, batch_report.json &amp; review_queue.json</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node gate">
+            <div class="flow-step">Reuse</div>
+            <div class="flow-title">Step Templates</div>
+            <div class="flow-desc">Extract shared steps &amp; rewrite with templateRef</div>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -249,59 +357,22 @@ def render_web_ui_html() -> str:
     let infoLoaded = false;
     async function loadInfo() {
       if (infoLoaded) return;
-      const metaEl = document.getElementById('infoMeta');
-      const container = document.getElementById('diagramsContainer');
       try {
         const res = await fetch('/info');
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) return;
         const data = await res.json();
-
-        const stackRows = Object.entries(data.tech_stack || {}).map(([k, v]) => `
-          <tr><td style="text-transform:capitalize;">${escapeHtml(k.replace(/_/g, ' '))}</td><td>${escapeHtml(v)}</td></tr>
-        `).join('');
-
-        const nodeRows = (data.workflow_nodes || []).map(n => `
-          <tr><td>${n.step}</td><td><code>${escapeHtml(n.node)}</code></td><td>${escapeHtml(n.role)}</td></tr>
-        `).join('');
-
-        metaEl.innerHTML = `
-          <p>${escapeHtml(data.tagline)}</p>
-          <div class="metrics">
+        const pills = document.getElementById('infoPills');
+        if (pills && data.capabilities) {
+          pills.innerHTML = `
             <span class="pill">Stage mappings: ${data.capabilities.supported_stage_types.length}</span>
             <span class="pill">Trigger mappings: ${data.capabilities.supported_trigger_types.length}</span>
             <span class="pill">Indexed doc chunks: ${data.capabilities.indexed_doc_chunks ?? 0}</span>
-            <span class="pill">Diagrams: ${data.diagrams.count}</span>
-          </div>
-          <h4>Tech Stack</h4>
-          <table style="margin-bottom:16px;">
-            <thead><tr><th>Layer</th><th>Choice</th></tr></thead>
-            <tbody>${stackRows}</tbody>
-          </table>
-          <h4>LangGraph Workflow Nodes</h4>
-          <table>
-            <thead><tr><th>Step</th><th>Node</th><th>Responsibility</th></tr></thead>
-            <tbody>${nodeRows}</tbody>
-          </table>
-        `;
-
-        const titles = [
-          '1. High-Level System Architecture',
-          '2. LangGraph Conversion & Repair Flowchart',
-          '3. Request Sequence Diagram (RAG + Repair Loop)',
-          '4. Batch Conversion & Template Extraction Flow',
-        ];
-
-        const diagrams = (data.diagrams && data.diagrams.mermaid) || [];
-        container.innerHTML = diagrams.map((d, i) => `
-          <div class="card" style="margin-bottom:16px;">
-            <h4>${escapeHtml(titles[i] || ('Diagram ' + (i + 1)))}</h4>
-            <div class="diagram-wrap" id="diagram-slot-${i}"><pre class="mermaid">${escapeHtml(d)}</pre></div>
-          </div>
-        `).join('');
-
+            <span class="pill">LangGraph + Gemini + Supabase</span>
+          `;
+        }
         infoLoaded = true;
-      } catch (err) {
-        metaEl.textContent = 'Failed to load architecture info: ' + err;
+      } catch {
+        // Static HTML flowcharts remain visible even if /info is unavailable.
       }
     }
   </script>
