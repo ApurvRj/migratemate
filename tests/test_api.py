@@ -31,6 +31,9 @@ def test_health_and_mappings_endpoints() -> None:
     assert "MigrateMate" in home_resp.text
     assert 'href="/icon.svg"' in home_resp.text
     assert 'href="/docs"' not in home_resp.text
+    assert 'id="themeToggle"' in home_resp.text
+    assert 'migratemate_theme' in home_resp.text
+    assert ':root[data-theme="dark"]' in home_resp.text
 
     for icon_path in ("/icon.svg", "/favicon.ico"):
         icon_resp = client.get(icon_path)
@@ -125,4 +128,3 @@ def test_api_falls_back_gracefully_when_pgvector_unreachable(monkeypatch, tmp_pa
     assert health.status_code == 200
     assert health.json()["vector_store"] == "LocalVectorStore"
     assert "simulated unreachable" in health.json()["db_warning"]
-

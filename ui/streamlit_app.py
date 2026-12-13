@@ -33,6 +33,51 @@ st.set_page_config(
     layout="wide",
 )
 
+if "theme" not in st.session_state:
+    st.session_state.theme = "light"
+
+dark_mode = st.session_state.theme == "dark"
+
+theme_css = """
+<style>
+  :root { color-scheme: light; }
+  .stApp, [data-testid="stSidebar"] {
+    background: #f4f7f5;
+    color: #17231c;
+  }
+  [data-testid="stHeader"] { background: rgba(255,255,255,.94); }
+  [data-testid="stSidebar"] { border-right: 1px solid #d9e3dc; }
+  [data-testid="stMetric"], [data-testid="stExpander"], .stCodeBlock,
+  [data-testid="stDataFrame"] {
+    border-radius: 8px;
+  }
+</style>
+""" if not dark_mode else """
+<style>
+  :root { color-scheme: dark; }
+  .stApp, [data-testid="stSidebar"] {
+    background: #101712;
+    color: #edf4ef;
+  }
+  [data-testid="stHeader"] { background: rgba(24,33,27,.96); }
+  [data-testid="stSidebar"] { border-right: 1px solid #33443a; }
+  [data-testid="stMetric"], [data-testid="stExpander"], .stCodeBlock,
+  [data-testid="stDataFrame"] {
+    background: #18211b;
+    border: 1px solid #33443a;
+    border-radius: 8px;
+  }
+  [data-testid="stTextArea"] textarea,
+  [data-testid="stTextInput"] input,
+  [data-baseweb="select"] > div {
+    background: #18211b !important;
+    color: #edf4ef !important;
+  }
+  .stCodeBlock { border: 1px solid #33443a; }
+</style>
+"""
+st.markdown(theme_css, unsafe_allow_html=True)
+
 
 @st.cache_resource
 def _get_rag_resources():
@@ -51,6 +96,14 @@ st.caption(
 
 with st.sidebar:
     st.header("Settings")
+    dark_toggle = st.toggle(
+        "Dark mode",
+        value=dark_mode,
+        help="Switch MigrateMate between light and dark themes.",
+    )
+    st.session_state.theme = "dark" if dark_toggle else "light"
+    if dark_toggle != dark_mode:
+        st.rerun()
     threshold = st.slider("Confidence threshold", 0.0, 1.0, 0.75, 0.05)
     max_repairs = st.number_input("Max repair attempts", min_value=0, max_value=5, value=3)
     workspace_options = [

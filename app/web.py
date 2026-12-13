@@ -20,26 +20,62 @@ def render_web_ui_html() -> str:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>MigrateMate — Spinnaker to Harness CD</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <script>
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    function syncThemeControl() {
+      const dark = document.documentElement.dataset.theme === 'dark';
+      themeIcon.textContent = dark ? '☀️' : '🌙';
+      const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+      themeToggle.setAttribute('aria-label', label);
+      themeToggle.setAttribute('title', label);
+    }
+    themeToggle.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('migratemate_theme', next);
+      syncThemeControl();
+    });
+    syncThemeControl();
+
+    (function () {
+      const stored = localStorage.getItem('migratemate_theme');
+      const theme = stored || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
   <style>
     :root {
       --canvas: #f4f7f5; --surface: #ffffff; --surface-2: #edf3ef;
       --ink: #17231c; --muted: #66756d; --line: #d9e3dc;
       --green: #1f7044; --green-soft: #dcebe2; --amber: #9a6711;
       --red: #b33a3a; --code: #19221d;
+      --header: rgba(255,255,255,.94); --grid: rgba(31,112,68,.035);
+      --warn: #9a6711;
+    }
+    :root[data-theme="dark"] {
+      --canvas: #101712; --surface: #18211b; --surface-2: #202b24;
+      --ink: #edf4ef; --muted: #a4b1a8; --line: #33443a;
+      --green: #67b889; --green-soft: #203c2c; --amber: #d3a64b;
+      --red: #ef8585; --code: #0d1310;
+      --header: rgba(24,33,27,.96); --grid: rgba(103,184,137,.055);
+      --warn: #d3a64b;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0; font-family: Georgia, "Times New Roman", serif;
       background: var(--canvas); color: var(--ink); line-height: 1.5;
-      background-image: linear-gradient(rgba(31,112,68,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(31,112,68,.035) 1px, transparent 1px);
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
       background-size: 24px 24px;
+      transition: background-color .2s ease, color .2s ease;
     }
     header {
       min-height: 74px; padding: 14px 32px; border-bottom: 1px solid var(--line);
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      background: rgba(255,255,255,.94);
+      background: var(--header);
       position: sticky; top: 0; z-index: 10;
     }
     header h1 { margin: 0; font-size: 22px; line-height: 1.1; font-family: Georgia, "Times New Roman", serif; }
@@ -52,6 +88,15 @@ def render_web_ui_html() -> str:
       padding: 10px 12px; cursor: pointer; font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;
     }
     nav button.active { color: var(--green); border-bottom-color: var(--green); font-weight: 700; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .theme-toggle {
+      width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 999px;
+      background: var(--surface); color: var(--ink); cursor: pointer;
+      display: inline-grid; place-items: center; font-size: 18px;
+      transition: background .2s ease, border-color .2s ease, transform .2s ease;
+    }
+    .theme-toggle:hover { background: var(--surface-2); transform: translateY(-1px); }
+    .theme-toggle:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
     main { max-width: 1320px; margin: 28px auto; padding: 0 24px 48px; }
     .grid { display: grid; grid-template-columns: minmax(300px,.9fr) minmax(420px,1.1fr); gap: 18px; }
     @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } header { position: static; padding: 14px 18px; } main { margin-top: 18px; padding-inline: 14px; } }
@@ -91,7 +136,7 @@ def render_web_ui_html() -> str:
       flex: 1 1 135px; min-width: 130px; background: var(--surface-2); border: 1px solid var(--line);
       border-radius: 8px; padding: 11px 12px;
     }
-    .flow-node.loop { border-color: var(--amber); background: #fdf8ee; }
+    .flow-node.loop { border-color: var(--amber); background: var(--surface-2); }
     .flow-node.gate { border-color: var(--green); background: var(--green-soft); }
     .flow-step { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--green); margin-bottom: 3px; }
     .flow-node.loop .flow-step { color: var(--amber); }
@@ -110,10 +155,10 @@ def render_web_ui_html() -> str:
   </style>
 </head>
 <body>
-  <div id="consent-banner" hidden style="position:fixed;inset:auto 16px 16px 16px;z-index:30;background:#fff;border:1px solid #d9e3dc;border-radius:8px;padding:12px 16px;box-shadow:0 10px 30px rgba(27,55,38,.12);font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:13px;">
+  <div id="consent-banner" hidden style="position:fixed;inset:auto 16px 16px 16px;z-index:30;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px 16px;box-shadow:0 10px 30px rgba(27,55,38,.12);font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:13px;">
     We use essential processing for migration requests and optional analytics only with consent.
-    <button id="consent-essential" style="margin-left:12px;border:1px solid #d9e3dc;background:#fff;padding:7px 10px;border-radius:6px;cursor:pointer;">Essential only</button>
-    <button id="consent-all" style="margin-left:6px;border:1px solid #1f7044;background:#1f7044;color:#fff;padding:7px 10px;border-radius:6px;cursor:pointer;">Allow analytics</button>
+    <button id="consent-essential" style="margin-left:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 10px;border-radius:6px;cursor:pointer;">Essential only</button>
+    <button id="consent-all" style="margin-left:6px;border:1px solid var(--green);background:var(--green);color:#fff;padding:7px 10px;border-radius:6px;cursor:pointer;">Allow analytics</button>
   </div>
   <header>
     <div class="brand">
@@ -136,6 +181,11 @@ def render_web_ui_html() -> str:
       <button onclick="showTab('mappings', this)">Stage Mappings</button>
       <button onclick="showTab('info', this)">Architecture &amp; Flow</button>
     </nav>
+    <div class="header-actions">
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+        <span id="themeIcon" aria-hidden="true">🌙</span>
+      </button>
+    </div>
   </header>
 
   <main>
