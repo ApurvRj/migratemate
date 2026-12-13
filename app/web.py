@@ -24,23 +24,6 @@ def render_web_ui_html() -> str:
   <title>MigrateMate — Spinnaker to Harness CD</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <script>
-    const themeToggle = document.getElementById('themeToggle');
-    const themeIcon = document.getElementById('themeIcon');
-    function syncThemeControl() {
-      const dark = document.documentElement.dataset.theme === 'dark';
-      themeIcon.textContent = dark ? '☀️' : '🌙';
-      const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
-      themeToggle.setAttribute('aria-label', label);
-      themeToggle.setAttribute('title', label);
-    }
-    themeToggle.addEventListener('click', () => {
-      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = next;
-      localStorage.setItem('migratemate_theme', next);
-      syncThemeControl();
-    });
-    syncThemeControl();
-
     (function () {
       const stored = localStorage.getItem('migratemate_theme');
       const theme = stored || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -330,6 +313,23 @@ def render_web_ui_html() -> str:
   </main>
 
   <script>
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    function syncThemeControl() {
+      const dark = document.documentElement.dataset.theme === 'dark';
+      themeIcon.textContent = dark ? '☀️' : '🌙';
+      const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+      themeToggle.setAttribute('aria-label', label);
+      themeToggle.setAttribute('title', label);
+    }
+    themeToggle.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('migratemate_theme', next);
+      syncThemeControl();
+    });
+    syncThemeControl();
+
     const consentKey = 'migratemate_consent_v2';
     const savedConsent = localStorage.getItem(consentKey);
     if (!savedConsent) document.getElementById('consent-banner').hidden = false;

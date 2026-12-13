@@ -34,6 +34,7 @@ def test_health_and_mappings_endpoints() -> None:
     assert 'id="themeToggle"' in home_resp.text
     assert 'migratemate_theme' in home_resp.text
     assert ':root[data-theme="dark"]' in home_resp.text
+    assert "themeToggle.addEventListener('click'" in home_resp.text
 
     for icon_path in ("/icon.svg", "/favicon.ico"):
         icon_resp = client.get(icon_path)
